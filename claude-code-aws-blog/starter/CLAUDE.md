@@ -1,118 +1,161 @@
-# CLAUDE.md - AWS Blog Project
+# CLAUDE.md
 
-This file provides guidance to Claude Code when working with this AWS-themed blog project.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
-This is a Next.js 14 blog built during the AWS Claude Code workshop. The blog demonstrates how to use Claude Code to build modern web applications with AWS branding and best practices.
+This is a technical blog about using Claude Code with AWS Bedrock. The blog teaches developers how to use Claude Code for AWS development, with posts covering:
 
-## AWS Design Requirements
+- **AWS Bedrock Integration**: Connecting Claude Code to Bedrock APIs for production AI applications
+- **MCP Servers**: Building and deploying Model Context Protocol servers on AWS
+- **CI/CD Pipelines**: Automating deployments with Claude Code and AWS services
+- **Best Practices**: Patterns for secure, scalable AI-powered applications on AWS
+
+The blog itself is a Next.js 14 application with AWS branding, built progressively through workshop exercises to demonstrate Claude Code capabilities.
+
+## Design Requirements
 
 ### Color Palette
-- **AWS Orange**: `#FF9900` - Primary accent color (buttons, links, highlights)
-- **AWS Dark**: `#232F3E` - Primary text and dark backgrounds
-- **AWS Blue**: `#146EB4` - Secondary accent (links, information)
+- **Primary Color**: AWS Orange `#FF9900` - Buttons, links, highlights, CTAs
+- **Secondary Color**: AWS Dark `#232F3E` - Headers, primary text, dark backgrounds
+- **Accent Color**: AWS Blue `#146EB4` - Secondary links, information elements
 - **AWS Light Gray**: `#F2F3F3` - Light backgrounds and borders
 - **AWS Dark Gray**: `#545B64` - Secondary text
+
+### Design Aesthetic
+- **Professional, technical style** inspired by AWS documentation
+- Clean, minimalist layouts with clear information hierarchy
+- Focus on readability and accessibility for technical content
+- Consistent spacing and typography throughout
+
+### Responsive Design
+- **Mobile-first approach**: Design for mobile screens first, then scale up
+- **Mobile**: < 768px (single column, larger touch targets)
+- **Tablet**: 768px - 1024px (two columns where appropriate)
+- **Desktop**: > 1024px (multi-column layouts, wider content)
+
+### Rendering Strategy
+- **Server-side rendering only**: No client JavaScript unless absolutely necessary
+- All components should be React Server Components by default
+- Only add `"use client"` directive for unavoidable interactivity (forms with validation, toggles)
+- Prioritize performance and SEO through SSR
 
 ### Typography
 - **Body Text**: System sans-serif fonts
 - **Code**: Fira Code or monospace fallback
 - **Line Height**: 1.6 for body text, 1.2 for headings
 
-### Responsive Breakpoints
-- **Mobile**: < 768px
-- **Tablet**: 768px - 1024px
-- **Desktop**: > 1024px
+## Architecture
+
+### Next.js Structure
+- **App Router**: Uses Next.js 14 App Router (not Pages Router)
+- **React Server Components**: Components are server-side by default; add `"use client"` only when needed for interactivity/hooks
+- **Rendering**: Server-side rendering with static generation for blog posts
+- **Markdown Processing**: Uses `gray-matter` for frontmatter parsing and `react-markdown` with `remark-gfm` for rendering
 
 ## Key Files
 
-<!-- Students will add important files here using @ imports as they build -->
+### Core Configuration Files
 
-### Core Application
+**@package.json**
+- Defines all project dependencies (Next.js, React, markdown processors)
+- Contains npm scripts for development, build, and deployment
+- Specifies dev server binding to `0.0.0.0` for CloudFront proxy access
+
+**@next.config.js**
+- Configures CloudFront proxy rewrites (`/proxy/3000/:path*` → `/:path*`)
+- Sets security headers (X-Frame-Options, X-Content-Type-Options)
+- Critical for proper routing in workshop environment
+
+**@app/layout.tsx**
+- Root layout component wrapping all pages
+- Contains inline CSS with AWS theme variables (bypasses CloudFront MIME type issues)
+- Defines site metadata for SEO
+
+### Application Files
 - `app/page.tsx` - Home page with hero section and post list
-- `app/layout.tsx` - Root layout with metadata and footer
-- `app/globals.css` - Global styles and AWS theme variables
+- `content/posts/` - Blog post markdown files with frontmatter
 
-### Blog Posts
-- `content/posts/` - Blog post markdown files (to be created)
+## Development Commands
 
-## Development Workflow
-
-### Running the Application
 ```bash
-npm install        # Install dependencies
-npm run dev        # Start development server on localhost:3000
-npm run build      # Build for production
-npm run lint       # Run ESLint
+npm install                # Install dependencies
+npm run dev                # Start dev server (binds to 0.0.0.0 for CloudFront proxy)
+npm run build              # Build for production
+npm run start              # Start production server
+npm run lint               # Run ESLint
+npm run format             # Format with Prettier
 ```
 
-### Code Style
-- Use TypeScript for type safety
-- Follow React Server Components pattern (Next.js 15)
-- Use Tailwind CSS utility classes
-- Keep components small and focused
-- Add comments for complex logic
+**Local Access**: `http://localhost:3000`  
+**Workshop Access**: `https://{cloudfront-url}/proxy/3000/`
 
-## AWS Theme Usage
+## Styling
 
-When building components, always reference the AWS color palette:
+### AWS Theme Colors (defined in `app/layout.tsx` inline styles)
+Use these Tailwind utility classes for AWS branding:
 
-```typescript
-// Example: AWS-themed button
-<button className="bg-aws-orange hover:bg-aws-blue text-white px-6 py-3 rounded">
-  Call to Action
+```tsx
+// Backgrounds
+<div className="bg-aws-orange">   {/* #FF9900 - Primary accent */}
+<div className="bg-aws-dark">     {/* #232F3E - Dark backgrounds */}
+<div className="bg-aws-blue">     {/* #146EB4 - Secondary accent */}
+
+// Text
+<h1 className="text-white">
+<p className="text-aws-dark-gray"> {/* #545B64 - Secondary text */}
+
+// Example button
+<button className="bg-aws-orange hover:bg-aws-blue text-white px-6 py-3 rounded-lg">
+  Get Started
 </button>
-
-// Example: AWS-themed heading
-<h1 className="text-aws-dark font-bold text-4xl">
-  Heading Text
-</h1>
 ```
+
+### Why Inline Styles
+AWS theme variables are defined inline in `app/layout.tsx` using `dangerouslySetInnerHTML` to bypass MIME type issues with the CloudFront proxy. Do not move these to external CSS files.
 
 ## CloudFront Proxy Architecture
 
-### CRITICAL: How the Proxy Works
+**CRITICAL**: This application runs behind a CloudFront proxy that strips the `/proxy/3000/` prefix before forwarding requests to Next.js. This affects routing and navigation.
 
-This project runs behind a CloudFront proxy with specific path-stripping behavior that affects navigation:
+### How It Works
 
-**Public URL Structure:**
+**Request Flow:**
+1. User visits: `https://{cloudfront-url}/proxy/3000/posts/my-post`
+2. CloudFront strips `/proxy/3000/` and forwards to Next.js as: `/posts/my-post`
+3. Next.js route handler at `app/posts/[slug]/page.tsx` receives the request
+4. Response is returned through CloudFront
+
+**Key Configuration:**
+
+In `next.config.js`:
+```javascript
+async rewrites() {
+  return [{
+    source: '/proxy/3000/:path*',
+    destination: '/:path*',
+  }];
+}
 ```
-https://{cloudfront-url}/proxy/3000/
-```
 
-**Path Stripping Behavior:**
-- User visits: `https://{cloudfront-url}/proxy/3000/posts/slug`
-- CloudFront strips prefix and forwards to Next.js as: `/posts/slug`
-- Next.js receives requests WITHOUT the `/proxy/3000/` prefix
-- Next.js routes are defined without the prefix (e.g., `app/posts/[slug]/page.tsx`)
+### Navigation Requirements
 
-**Navigation Requirements:**
-- ALL `Link` components must output full paths: `/proxy/3000/posts/slug`
-- Use the `withBasePath()` helper from `app/lib/basePath.ts`
-- Example: `<Link href={withBasePath('/posts/slug')}>`
-- The helper adds `/proxy/3000/` to all internal navigation URLs
+**For ALL `Link` components:**
+- Must output full paths including `/proxy/3000/` prefix
+- Use `withBasePath()` helper from `app/lib/basePath.ts` (create if not exists)
+- Example: `<Link href={withBasePath('/posts/my-post')}>`
 
-**Configuration Approach:**
-- ✅ DO use `next.config.js` rewrites for server-side routing
-- ✅ DO use `withBasePath()` helper for all Link hrefs
-- ❌ DO NOT use `basePath` in `next.config.js` (won't work with path stripping)
-- ❌ DO NOT hardcode proxy path in route files
+**Why:** CloudFront strips the prefix server-side, but client-side navigation needs the full URL for browser routing.
 
-**Why This Approach:**
-CloudFront strips the prefix before Next.js sees the request, so `basePath` doesn't work. Instead:
-1. Server-side: Next.js routes handle requests at `/` and `/posts/[slug]`
-2. Client-side: Links must include `/proxy/3000/` so browsers navigate to correct URLs
-3. The `withBasePath()` helper bridges this gap
+**DO:**
+- ✅ Use `withBasePath()` helper for all Link hrefs
+- ✅ Define routes without prefix: `app/posts/[slug]/page.tsx`
+- ✅ Keep rewrites in `next.config.js`
 
-## CloudFront Proxy Setup
-
-**Environment Details:**
-- Local development: `http://localhost:3000`
-- Workshop access: `https://{your-cloudfront-url}/proxy/3000/`
-- Dev server binds to `0.0.0.0` for network accessibility
-- Proxy rewrites configured in `next.config.js`
-- Inline styles in layout bypass MIME type issues
+**DON'T:**
+- ❌ Use `basePath` in `next.config.js` (incompatible with path stripping)
+- ❌ Hardcode `/proxy/3000/` in route files
+- ❌ Move inline styles to external CSS (MIME type issues with proxy)
 
 ## Blog Post Structure
 
@@ -134,106 +177,82 @@ Post content here...
 
 ## Workshop Context
 
-This project is built progressively through workshop exercises:
-- **Exercise 004**: Context management with `/init` and memory mode
-- **Exercise 005**: Visual development with screenshots and Plan Mode
-- **Exercise 006**: Conversation control and component building
-- **Exercise 007**: Custom commands for blog post generation
-- **Exercise 008**: MCP servers for visual testing
-- **Exercise 009**: GitHub integration and collaboration
-- **Exercise 010-012**: Hooks for automation
-- **Exercise 013**: Multiple hooks composition
-- **Exercise 014**: Claude Code SDK integration
+This project is built progressively through these exercises:
+- **004**: Context management (`/init`, memory mode)
+- **005**: Visual development (screenshots, Plan Mode)
+- **006**: Component building (hero section, post list)
+- **007**: Custom commands (blog post generation)
+- **008**: MCP servers (Playwright for visual testing)
+- **009**: GitHub integration (PRs, code reviews)
+- **010-013**: Hooks (auto-formatting, validation, protection)
+- **014**: Claude Code SDK (RSS generation, automation)
 
-## Common Tasks
+## Hooks (Workshop Exercises 010-013)
 
-### Adding a New Blog Post
-<!-- Students will create a custom command for this in Exercise 007 -->
+Hooks automate workflows by running scripts before/after Claude Code tool use.
 
-### Testing Visual Changes
-<!-- Students will use Playwright MCP server for this in Exercise 008 -->
+### Configuration
+- **Location**: `.claude/settings.json`
+- **Scripts**: Place in `hooks/` directory and make executable (`chmod +x`)
 
-### Git Workflow
-- Make frequent commits with descriptive messages
-- Use branches for features
-- Let Claude help with commit messages
+### Hook Script Details
 
-## Hooks Implementation
-
-### Critical Details for Creating Hooks
-
-**JSON Structure Received by Hooks:** Hooks receive JSON via stdin with this
-structure:
-
+**Input (stdin)**: JSON with tool context
 ```json
 {
-  "session_id": "...",
   "tool_name": "Read",
-  "tool_input": {
-    "file_path": "/path/to/file"
-  },
+  "tool_input": { "file_path": "/path/to/file" },
   "hook_event_name": "PreToolUse",
   "cwd": "/project/path"
 }
 ```
 
-**Key Implementation Details:**
+**Exit Codes:**
+- `0` = Allow operation
+- `2` = Block operation (stderr message shown to Claude)
+- Other = Show error but continue
 
-- **Extract file path**: Use `.tool_input.file_path` when parsing the JSON
-- **Read input**: Use `cat` to read JSON from stdin in bash scripts
-- **Exit codes**:
-  - Exit code `0` = Allow operation to proceed
-  - Exit code `2` = Block operation (stderr message shown to Claude)
-  - Other codes = Show error to user but continue
-- **Configuration file**: Place hooks configuration in `.claude/settings.json`
-- **Script location**: Place hook scripts in the `hooks/` directory
-- **Matcher patterns**: Use `"Read|Grep"` to match both Read and Grep tools
-- **Command format**: Simple format works best: `"bash hooks/script_name.sh"`
-- **Make executable**: Remember to `chmod +x` hook scripts
+**Environment Variables:**
+- `$CLAUDE_PROJECT_DIR` - Project root
+- `$CLAUDE_EDITED_FILE` - File path (Edit/Write tools)
+- `$CLAUDE_TOOL_NAME` - Tool that triggered hook
 
-**Example Configuration Structure:**
-
+**Example Configuration:**
 ```json
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Read|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash hooks/your_hook_script.sh"
-          }
-        ]
-      }
-    ]
+    "PreToolUse": [{
+      "matcher": "Edit|Write",
+      "hooks": [{
+        "type": "command",
+        "command": "bash hooks/validate_frontmatter.sh"
+      }]
+    }]
   }
 }
 ```
 
-### Environment Variables
-
-Available in hook commands:
-
-- `$CLAUDE_PROJECT_DIR`: Project root directory
-- `$CLAUDE_EDITED_FILE`: File that was edited/written (for Edit/Write tools)
-- `$CLAUDE_TOOL_NAME`: Name of the tool that triggered the hook
+**Common Use Cases:**
+- Auto-format markdown after Write
+- Validate blog post frontmatter before Edit
+- Protect published posts from accidental changes
+- Run type checking before file saves
 
 
-## Notes for Claude
+## Development Guidelines
 
-When working on this project:
-- Always maintain the AWS color scheme
-- Ensure responsive design works on all breakpoints
-- Use semantic HTML elements
-- Keep accessibility in mind
-- Test on both light and dark color schemes
-- Add comments for complex logic
-- Follow Next.js 15 App Router conventions
-- Use React Server Components by default
-- Only use "use client" when necessary (interactivity, hooks)
+### Blog Components
+- **TypeScript**: Use TypeScript with strict types for all components
+- **Styling**: Use Tailwind CSS utility classes exclusively
+- **AWS Color Scheme**: Always follow the AWS color palette defined in Design Requirements section
+- **React Pattern**: Use Server Components by default; add `"use client"` only for interactivity/hooks
 
-## Memory Mode Instructions
+### Blog Posts
+- **Format**: Store all blog posts as MDX files in `/content/posts/` directory
+- **Frontmatter**: Include title, date, author, excerpt, category, tags, and published status
+- **Naming**: Use kebab-case for file names (e.g., `getting-started-with-bedrock.mdx`)
 
-<!-- Students will add custom instructions here in Exercise 004 -->
-<!-- Example: "Always use AWS orange (#FF9900) for primary buttons" -->
+### General
+- **Responsive Design**: Test at mobile (<768px), tablet (768-1024px), and desktop (>1024px) breakpoints
+- **CloudFront Links**: Use `withBasePath()` helper for ALL internal navigation
+- **Inline Styles**: Keep AWS theme variables in `app/layout.tsx` inline styles (CloudFront MIME type compatibility)
